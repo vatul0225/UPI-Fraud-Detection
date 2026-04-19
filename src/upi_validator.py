@@ -220,27 +220,27 @@ def validate_upi_id(upi_id: str) -> UPIValidationResult:
 
     if result.risk_score == 0:
         result.risk_level = 'SAFE'
-        result.verdict = "✅ UPI ID valid aur safe lagti hai"
-        result.recommendation = "Transaction proceed kar sakte hain."
+        result.verdict = "✅ UPI ID is valid and safe"
+        result.recommendation = "You can proceed with the transaction."
     elif result.risk_score < 20:
         result.risk_level = 'LOW'
-        result.verdict = "✅ UPI ID valid hai, ek minor note hai"
-        result.recommendation = "Transaction safe hai."
+        result.verdict = "✅ UPI ID is valid, with a minor note"
+        result.recommendation = "Transaction is safe"
     elif result.risk_score < 45:
         result.risk_level = 'MEDIUM'
-        result.verdict = "⚠️ UPI ID mein kuch suspicious patterns hain"
-        result.recommendation = "Receiver se personally confirm karein pehle transaction se."
+        result.verdict = "⚠️ Some suspicious patterns detected in the UPI ID"
+        result.recommendation = "Please confirm with the receiver personally before proceeding."
     elif result.risk_score < 70:
         result.risk_level = 'HIGH'
-        result.verdict = "🚨 UPI ID highly suspicious hai"
-        result.recommendation = "Transaction rokein. Pehle bank se verify karein."
+        result.verdict = "🚨 UPI ID is highly suspicious"
+        result.recommendation = "Stop the transaction. Verify with the bank first."
     else:
         result.risk_level = 'CRITICAL'
-        result.verdict = "🛑 UPI ID fraud lagti hai — BLOCK KAREIN"
+        result.verdict = "🛑 UPI ID appears fraudulent — BLOCK IT"
         result.recommendation = (
-            "Bilkul transaction mat karein. "
-            "Cyber Crime portal pe report karein: cybercrime.gov.in"
-        )
+        "Do not proceed with the transaction at all. "
+        "Report it on the Cyber Crime portal: cybercrime.gov.in"
+    )
 
     return result
 

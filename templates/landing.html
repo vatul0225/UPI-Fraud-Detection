@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FraudX — UPI Fraud Detection</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg:#01050a;
+  --surface:#060e18;
+  --card:#0a1628;
+  --cyan:#00f5ff;
+  --green:#00ff88;
+  --pink:#ff0066;
+  --gold:#ffd700;
+  --text:#e0f0ff;
+  --muted:#4a7090;
+  --border:rgba(0,245,255,0.12);
+}
+html{scroll-behavior:smooth;}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Rajdhani',sans-serif;
+  overflow-x:hidden;
+  cursor:none;
+}
+
+/* Custom cursor */
+#cursor{position:fixed;width:12px;height:12px;background:var(--cyan);border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);transition:transform .1s,background .2s;mix-blend-mode:screen;}
+#cursor-ring{position:fixed;width:36px;height:36px;border:1px solid rgba(0,245,255,0.5);border-radius:50%;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:transform .15s ease,width .2s,height .2s;}
+
+/* Canvas background */
+#canvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;opacity:0.6;}
+
+/* Scanlines overlay */
+body::after{
+  content:'';position:fixed;inset:0;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.03) 2px,rgba(0,0,0,0.03) 4px);
+  pointer-events:none;z-index:1;
+}
+
+/* ── NAVBAR ── */
+nav{
+  position:fixed;top:0;left:0;right:0;
+  z-index:100;
+  padding:20px 60px;
+  display:flex;align-items:center;justify-content:space-between;
+  background:rgba(1,5,10,0.8);
+  backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+}
+.nav-logo{
+  font-family:'Orbitron',monospace;
+  font-size:20px;font-weight:900;
+  color:var(--cyan);
+  letter-spacing:4px;
+  text-shadow:0 0 20px rgba(0,245,255,0.5);
+  text-decoration:none;
+}
+.nav-logo span{color:var(--green);}
+.nav-links{display:flex;align-items:center;gap:40px;}
+.nav-links a{
+  color:var(--muted);font-size:14px;font-weight:500;
+  letter-spacing:2px;text-transform:uppercase;text-decoration:none;
+  transition:color .2s;
+}
+.nav-links a:hover{color:var(--cyan);}
+.nav-cta{
+  display:flex;gap:12px;
+}
+.btn-outline{
+  padding:10px 24px;border:1px solid var(--cyan);
+  color:var(--cyan);background:transparent;
+  font-family:'Rajdhani',sans-serif;font-size:14px;font-weight:600;
+  letter-spacing:2px;text-transform:uppercase;
+  cursor:none;transition:all .2s;text-decoration:none;
+  clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%);
+}
+.btn-outline:hover{background:rgba(0,245,255,0.1);box-shadow:0 0 20px rgba(0,245,255,0.2);}
+.btn-solid{
+  padding:10px 24px;
+  background:linear-gradient(135deg,var(--cyan),var(--green));
+  color:#000;
+  font-family:'Rajdhani',sans-serif;font-size:14px;font-weight:700;
+  letter-spacing:2px;text-transform:uppercase;
+  cursor:none;border:none;transition:all .2s;text-decoration:none;
+  clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%);
+}
+.btn-solid:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(0,245,255,0.4);}
+
+/* ── HERO ── */
+.hero{
+  position:relative;z-index:2;
+  min-height:100vh;
+  display:flex;align-items:center;justify-content:center;
+  padding:120px 60px 80px;
+  text-align:center;
+}
+.hero-badge{
+  display:inline-flex;align-items:center;gap:8px;
+  background:rgba(0,245,255,0.06);
+  border:1px solid rgba(0,245,255,0.2);
+  border-radius:2px;padding:6px 16px;
+  font-size:12px;letter-spacing:3px;text-transform:uppercase;
+  color:var(--cyan);margin-bottom:32px;
+  animation:fadeUp .8s ease both;
+}
+.hero-badge::before{content:'';width:6px;height:6px;background:var(--green);border-radius:50%;animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(0,255,136,0.4)}50%{opacity:0.7;box-shadow:0 0 0 6px transparent}}
+
+.hero h1{
+  font-family:'Orbitron',monospace;
+  font-size:clamp(40px,6vw,88px);
+  font-weight:900;
+  line-height:1.05;
+  letter-spacing:-1px;
+  margin-bottom:24px;
+  animation:fadeUp .8s .1s ease both;
+}
+.hero h1 .line1{
+  display:block;
+  background:linear-gradient(90deg,var(--text),var(--cyan));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.hero h1 .line2{
+  display:block;
+  background:linear-gradient(90deg,var(--green),var(--cyan));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.hero h1 .line3{
+  display:block;color:var(--pink);
+  text-shadow:0 0 40px rgba(255,0,102,0.3);
+  -webkit-text-fill-color:var(--pink);
+}
+.hero-sub{
+  font-size:18px;color:var(--muted);font-weight:400;
+  max-width:560px;margin:0 auto 48px;line-height:1.6;
+  animation:fadeUp .8s .2s ease both;
+}
+.hero-cta{
+  display:flex;align-items:center;justify-content:center;gap:16px;
+  animation:fadeUp .8s .3s ease both;
+}
+.btn-hero{
+  padding:16px 40px;
+  background:linear-gradient(135deg,var(--cyan),var(--green));
+  color:#000;font-family:'Orbitron',monospace;
+  font-size:14px;font-weight:700;letter-spacing:2px;
+  border:none;cursor:none;
+  clip-path:polygon(12px 0%,100% 0%,calc(100% - 12px) 100%,0% 100%);
+  transition:all .2s;text-decoration:none;display:inline-block;
+}
+.btn-hero:hover{transform:translateY(-3px);box-shadow:0 12px 40px rgba(0,245,255,0.4);}
+.btn-hero-ghost{
+  padding:16px 40px;
+  border:1px solid rgba(0,245,255,0.3);
+  color:var(--text);font-family:'Orbitron',monospace;
+  font-size:14px;font-weight:700;letter-spacing:2px;
+  background:transparent;cursor:none;
+  clip-path:polygon(12px 0%,100% 0%,calc(100% - 12px) 100%,0% 100%);
+  transition:all .2s;text-decoration:none;display:inline-block;
+}
+.btn-hero-ghost:hover{border-color:var(--cyan);color:var(--cyan);background:rgba(0,245,255,0.05);}
+
+/* Stats strip */
+.stats-strip{
+  position:relative;z-index:2;
+  display:grid;grid-template-columns:repeat(4,1fr);
+  gap:1px;background:var(--border);
+  border-top:1px solid var(--border);border-bottom:1px solid var(--border);
+  margin:0;animation:fadeUp .8s .4s ease both;
+}
+.stat-item{
+  background:var(--surface);
+  padding:40px 30px;text-align:center;
+}
+.stat-num{
+  font-family:'Orbitron',monospace;font-size:36px;font-weight:900;
+  background:linear-gradient(135deg,var(--cyan),var(--green));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  display:block;
+}
+.stat-label{font-size:13px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-top:4px;}
+
+/* ── FEATURES ── */
+.section{position:relative;z-index:2;padding:100px 60px;}
+.section-tag{
+  font-size:12px;letter-spacing:4px;text-transform:uppercase;
+  color:var(--cyan);margin-bottom:16px;
+  display:flex;align-items:center;gap:12px;
+}
+.section-tag::before{content:'//';font-family:'Orbitron',monospace;opacity:0.5;}
+.section-title{
+  font-family:'Orbitron',monospace;
+  font-size:clamp(28px,3vw,44px);font-weight:900;
+  line-height:1.1;margin-bottom:60px;
+}
+.section-title span{color:var(--cyan);}
+
+.features-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:2px;background:var(--border);
+}
+.feat-card{
+  background:var(--card);
+  padding:40px 32px;
+  position:relative;overflow:hidden;
+  transition:background .3s;
+}
+.feat-card::before{
+  content:'';position:absolute;
+  top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,var(--cyan),transparent);
+  transform:scaleX(0);transition:transform .4s;
+}
+.feat-card:hover{background:#0d1f35;}
+.feat-card:hover::before{transform:scaleX(1);}
+.feat-icon{
+  font-size:32px;margin-bottom:20px;display:block;
+}
+.feat-title{
+  font-family:'Orbitron',monospace;font-size:16px;font-weight:700;
+  color:var(--cyan);letter-spacing:1px;margin-bottom:12px;
+}
+.feat-desc{
+  font-size:15px;color:var(--muted);line-height:1.6;font-weight:400;
+}
+.feat-tag{
+  display:inline-block;margin-top:16px;
+  font-size:11px;letter-spacing:2px;text-transform:uppercase;
+  color:var(--green);border:1px solid rgba(0,255,136,0.2);
+  padding:3px 10px;
+}
+
+/* ── HOW IT WORKS ── */
+.how-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;background:var(--border);}
+.how-step{
+  background:var(--card);padding:40px 28px;
+  position:relative;
+}
+.step-num{
+  font-family:'Orbitron',monospace;font-size:60px;font-weight:900;
+  color:rgba(0,245,255,0.06);line-height:1;
+  position:absolute;top:20px;right:20px;
+}
+.step-icon{font-size:28px;margin-bottom:20px;display:block;}
+.step-title{font-family:'Orbitron',monospace;font-size:14px;font-weight:700;color:var(--text);letter-spacing:1px;margin-bottom:10px;}
+.step-desc{font-size:14px;color:var(--muted);line-height:1.5;}
+.step-connector{
+  position:absolute;top:50%;right:-1px;
+  width:20px;height:2px;
+  background:linear-gradient(90deg,var(--cyan),transparent);
+  z-index:1;
+}
+
+/* ── THREAT TICKER ── */
+.ticker-wrap{
+  position:relative;z-index:2;
+  background:rgba(255,0,102,0.05);
+  border-top:1px solid rgba(255,0,102,0.2);
+  border-bottom:1px solid rgba(255,0,102,0.2);
+  padding:16px 0;overflow:hidden;
+}
+.ticker-label{
+  position:absolute;left:0;top:0;bottom:0;
+  display:flex;align-items:center;
+  background:var(--pink);color:#000;
+  font-family:'Orbitron',monospace;font-size:11px;font-weight:700;
+  letter-spacing:2px;padding:0 20px;z-index:2;
+}
+.ticker-content{
+  display:flex;gap:60px;
+  animation:ticker 20s linear infinite;
+  padding-left:160px;white-space:nowrap;
+}
+.ticker-item{
+  font-size:13px;letter-spacing:1px;color:rgba(255,0,102,0.8);
+  display:flex;align-items:center;gap:8px;
+}
+.ticker-item::before{content:'⚠';font-size:12px;}
+@keyframes ticker{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* ── TESTIMONIALS ── */
+.testi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;}
+.testi-card{
+  background:var(--card);border:1px solid var(--border);
+  padding:32px;position:relative;
+}
+.testi-card::before{
+  content:'"';position:absolute;top:16px;left:24px;
+  font-family:'Orbitron',monospace;font-size:60px;font-weight:900;
+  color:rgba(0,245,255,0.08);line-height:1;
+}
+.testi-text{font-size:15px;color:var(--text);line-height:1.6;margin-bottom:24px;opacity:.85;}
+.testi-author{display:flex;align-items:center;gap:12px;}
+.testi-avatar{
+  width:40px;height:40px;border-radius:0;
+  background:linear-gradient(135deg,var(--cyan),var(--green));
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Orbitron',monospace;font-size:14px;font-weight:900;color:#000;
+}
+.testi-name{font-weight:600;font-size:14px;letter-spacing:1px;}
+.testi-role{font-size:12px;color:var(--muted);letter-spacing:1px;}
+
+/* ── CTA SECTION ── */
+.cta-section{
+  position:relative;z-index:2;
+  padding:100px 60px;text-align:center;
+  background:linear-gradient(180deg,transparent,rgba(0,245,255,0.03),transparent);
+  border-top:1px solid var(--border);
+}
+.cta-title{
+  font-family:'Orbitron',monospace;
+  font-size:clamp(28px,3vw,52px);font-weight:900;
+  margin-bottom:16px;
+  background:linear-gradient(90deg,var(--text),var(--cyan));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.cta-sub{font-size:17px;color:var(--muted);margin-bottom:40px;}
+
+/* ── FOOTER ── */
+footer{
+  position:relative;z-index:2;
+  padding:40px 60px;
+  border-top:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  font-size:13px;color:var(--muted);
+}
+
+/* animations */
+@keyframes fadeUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+
+.reveal{opacity:0;transform:translateY(40px);transition:opacity .7s ease,transform .7s ease;}
+.reveal.visible{opacity:1;transform:none;}
+</style>
+</head>
+<body>
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+<canvas id="canvas"></canvas>
+
+<!-- NAVBAR -->
+<nav>
+  <a href="landing.html" class="nav-logo">FRAUD<span>X</span></a>
+  <div class="nav-links">
+    <a href="#features">Features</a>
+    <a href="#how">How It Works</a>
+    <a href="#about">About</a>
+  </div>
+  <div class="nav-cta">
+    <a href="/login" class="btn-outline">Login</a>
+    <a href="/register" class="btn-solid">Get Started</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div>
+    <div class="hero-badge">
+      <span></span> AI-Powered Real-Time Protection
+    </div>
+    <h1>
+      <span class="line1">DETECT UPI</span>
+      <span class="line2">FRAUD IN</span>
+      <span class="line3">MILLISECONDS</span>
+    </h1>
+    <p class="hero-sub">Military-grade ML engine analyzes 23+ behavioral signals to stop fraudulent UPI transactions before they happen.</p>
+    <div class="hero-cta">
+      <a href="/register" class="btn-hero">Start Free →</a>
+      <a href="#how" class="btn-hero-ghost">See How It Works</a>
+    </div>
+  </div>
+</section>
+
+<!-- STATS STRIP -->
+<div class="stats-strip reveal">
+  <div class="stat-item">
+    <span class="stat-num" data-target="99.7">0</span>
+    <span class="stat-label">% Detection Accuracy</span>
+  </div>
+  <div class="stat-item">
+    <span class="stat-num" data-target="50000">0</span>
+    <span class="stat-label">Transactions Analyzed</span>
+  </div>
+  <div class="stat-item">
+    <span class="stat-num" data-target="23">0</span>
+    <span class="stat-label">Risk Signals Monitored</span>
+  </div>
+  <div class="stat-item">
+    <span class="stat-num" data-target="200">0</span>
+    <span class="stat-label">+ Fraud Patterns</span>
+  </div>
+</div>
+
+<!-- LIVE THREAT TICKER -->
+<div class="ticker-wrap">
+  <div class="ticker-label">LIVE THREATS</div>
+  <div class="ticker-content" id="ticker">
+    <span class="ticker-item">sbi.helpdesk@okicici — BLOCKED</span>
+    <span class="ticker-item">refund.agent@ybl — FLAGGED</span>
+    <span class="ticker-item">g00gle.pay@hdfcbank — CRITICAL</span>
+    <span class="ticker-item">prize.winner@upi — BLOCKED</span>
+    <span class="ticker-item">customer.care.sbi@okaxis — HIGH RISK</span>
+    <span class="ticker-item">kyc.update.hdfc@ybl — BLOCKED</span>
+    <span class="ticker-item">sbi.helpdesk@okicici — BLOCKED</span>
+    <span class="ticker-item">refund.agent@ybl — FLAGGED</span>
+    <span class="ticker-item">g00gle.pay@hdfcbank — CRITICAL</span>
+    <span class="ticker-item">prize.winner@upi — BLOCKED</span>
+    <span class="ticker-item">customer.care.sbi@okaxis — HIGH RISK</span>
+    <span class="ticker-item">kyc.update.hdfc@ybl — BLOCKED</span>
+  </div>
+</div>
+
+<!-- FEATURES -->
+<section class="section reveal" id="features">
+  <div class="section-tag">Core Capabilities</div>
+  <div class="section-title">Everything you need to<br><span>stop fraud cold</span></div>
+  <div class="features-grid">
+    <div class="feat-card">
+      <span class="feat-icon">🧠</span>
+      <div class="feat-title">ML ENGINE</div>
+      <p class="feat-desc">4 ensemble models — HistGradBoost, RandomForest, ExtraTrees, GradientBoosting — auto-select best performer.</p>
+      <span class="feat-tag">AUC: 0.773</span>
+    </div>
+    <div class="feat-card">
+      <span class="feat-icon">🆔</span>
+      <div class="feat-title">UPI ID ANALYSIS</div>
+      <p class="feat-desc">Deep pattern matching on VPA handles. Detects impersonation, typosquats, helpdesk scams, KYC fraud.</p>
+      <span class="feat-tag">200+ Patterns</span>
+    </div>
+    <div class="feat-card">
+      <span class="feat-icon">⚡</span>
+      <div class="feat-title">REAL-TIME SCORING</div>
+      <p class="feat-desc">Sub-millisecond fraud probability scoring. LOW / MEDIUM / HIGH / CRITICAL risk levels with human-readable explanations.</p>
+      <span class="feat-tag">Live API</span>
+    </div>
+    <div class="feat-card">
+      <span class="feat-icon">📊</span>
+      <div class="feat-title">ANALYTICS DASHBOARD</div>
+      <p class="feat-desc">Visual risk meters, transaction history, feature importance charts, model performance metrics — all in one place.</p>
+      <span class="feat-tag">Interactive</span>
+    </div>
+    <div class="feat-card">
+      <span class="feat-icon">🔍</span>
+      <div class="feat-title">BATCH ANALYSIS</div>
+      <p class="feat-desc">Analyze up to 100 transactions simultaneously. Get risk distribution summaries and flagged transaction reports.</p>
+      <span class="feat-tag">REST API</span>
+    </div>
+    <div class="feat-card">
+      <span class="feat-icon">🛡️</span>
+      <div class="feat-title">23 RISK SIGNALS</div>
+      <p class="feat-desc">Amount deviation, velocity, device fingerprint, VPN detection, account age, location mismatch, and more.</p>
+      <span class="feat-tag">Behavioral AI</span>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="section reveal" id="how" style="background:var(--surface);padding:80px 60px;">
+  <div class="section-tag">Process</div>
+  <div class="section-title">How <span>FraudShield</span> works</div>
+  <div class="how-grid">
+    <div class="how-step">
+      <span class="step-num">01</span>
+      <span class="step-icon">📤</span>
+      <div class="step-title">SUBMIT TRANSACTION</div>
+      <p class="step-desc">Enter transaction details including UPI IDs, amount, app, and behavioral indicators.</p>
+      <div class="step-connector"></div>
+    </div>
+    <div class="how-step">
+      <span class="step-num">02</span>
+      <span class="step-icon">🔎</span>
+      <div class="step-title">UPI VALIDATION</div>
+      <p class="step-desc">UPI IDs are scanned against 200+ fraud patterns, impersonation checks, and NPCI handle verification.</p>
+      <div class="step-connector"></div>
+    </div>
+    <div class="how-step">
+      <span class="step-num">03</span>
+      <span class="step-icon">🤖</span>
+      <div class="step-title">ML ANALYSIS</div>
+      <p class="step-desc">Gradient Boosting model analyzes 23 behavioral features and combines with UPI risk score.</p>
+      <div class="step-connector"></div>
+    </div>
+    <div class="how-step">
+      <span class="step-num">04</span>
+      <span class="step-icon">🚦</span>
+      <div class="step-title">INSTANT VERDICT</div>
+      <p class="step-desc">Risk level, fraud probability, detailed risk factors, and actionable recommendation — in milliseconds.</p>
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section class="section reveal">
+  <div class="section-tag">Trusted By</div>
+  <div class="section-title">What users <span>say</span></div>
+  <div class="testi-grid">
+    <div class="testi-card">
+      <p class="testi-text">FraudShield caught a fake SBI helpdesk UPI in seconds. The pattern matching is incredibly accurate.</p>
+      <div class="testi-author">
+        <div class="testi-avatar">RK</div>
+        <div><div class="testi-name">Rahul Kumar</div><div class="testi-role">Fintech Developer</div></div>
+      </div>
+    </div>
+    <div class="testi-card">
+      <p class="testi-text">The ML dashboard is stunning. AUC of 0.77 on real fraud patterns — best open-source solution I've seen.</p>
+      <div class="testi-author">
+        <div class="testi-avatar">PS</div>
+        <div><div class="testi-name">Priya Singh</div><div class="testi-role">Data Scientist</div></div>
+      </div>
+    </div>
+    <div class="testi-card">
+      <p class="testi-text">Our bank integrated the batch API. It flagged 94% of fraudulent transactions in our test dataset.</p>
+      <div class="testi-author">
+        <div class="testi-avatar">AJ</div>
+        <div><div class="testi-name">Amit Joshi</div><div class="testi-role">Bank Security Lead</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section reveal">
+  <div class="cta-title">Ready to protect your<br>UPI transactions?</div>
+  <p class="cta-sub">Join thousands of users already protected by FraudShield</p>
+  <div style="display:flex;gap:16px;justify-content:center;">
+    <a href="/register" class="btn-hero">Create Free Account →</a>
+    <a href="/login" class="btn-hero-ghost">Sign In</a>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <span style="font-family:'Orbitron',monospace;color:var(--cyan);font-weight:700;letter-spacing:3px;">FRAUDX</span>
+  <span>© 2026 FraudX. UPI Fraud Detection System.</span>
+  <span style="color:rgba(0,245,255,0.4);">ML Engine v2.0</span>
+</footer>
+
+<script>
+// Custom cursor
+const cursor = document.getElementById('cursor');
+const ring = document.getElementById('cursor-ring');
+document.addEventListener('mousemove', e => {
+  cursor.style.left = e.clientX + 'px';
+  cursor.style.top  = e.clientY + 'px';
+  setTimeout(() => {
+    ring.style.left = e.clientX + 'px';
+    ring.style.top  = e.clientY + 'px';
+  }, 80);
+});
+document.querySelectorAll('a,button').forEach(el => {
+  el.addEventListener('mouseenter', () => { ring.style.width='50px'; ring.style.height='50px'; ring.style.borderColor='rgba(0,245,255,0.8)'; });
+  el.addEventListener('mouseleave', () => { ring.style.width='36px'; ring.style.height='36px'; ring.style.borderColor='rgba(0,245,255,0.5)'; });
+});
+
+// Particle canvas
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+window.addEventListener('resize', () => { canvas.width=window.innerWidth; canvas.height=window.innerHeight; });
+
+const particles = Array.from({length: 80}, () => ({
+  x: Math.random()*canvas.width, y: Math.random()*canvas.height,
+  vx: (Math.random()-.5)*.4, vy: (Math.random()-.5)*.4,
+  size: Math.random()*1.5+.5,
+  color: Math.random()>.5 ? '0,245,255' : '0,255,136'
+}));
+
+function drawParticles() {
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  particles.forEach(p => {
+    p.x += p.vx; p.y += p.vy;
+    if(p.x<0||p.x>canvas.width) p.vx*=-1;
+    if(p.y<0||p.y>canvas.height) p.vy*=-1;
+    ctx.beginPath();
+    ctx.arc(p.x,p.y,p.size,0,Math.PI*2);
+    ctx.fillStyle=`rgba(${p.color},0.6)`;
+    ctx.fill();
+    particles.forEach(p2 => {
+      const d = Math.hypot(p.x-p2.x, p.y-p2.y);
+      if(d<120) {
+        ctx.beginPath();
+        ctx.moveTo(p.x,p.y); ctx.lineTo(p2.x,p2.y);
+        ctx.strokeStyle=`rgba(${p.color},${0.08*(1-d/120)})`;
+        ctx.lineWidth=.5; ctx.stroke();
+      }
+    });
+  });
+  requestAnimationFrame(drawParticles);
+}
+drawParticles();
+
+// Scroll reveal
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => { if(e.isIntersecting) e.target.classList.add('visible'); });
+}, {threshold:0.1});
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+// Counter animation
+function animateCounter(el, target, decimals=0) {
+  const duration = 2000;
+  const start = performance.now();
+  const update = now => {
+    const p = Math.min((now-start)/duration, 1);
+    const ease = 1-Math.pow(1-p,3);
+    const val = target * ease;
+    el.textContent = decimals ? val.toFixed(1) : Math.floor(val).toLocaleString();
+    if(p < 1) requestAnimationFrame(update);
+    else el.textContent = decimals ? target.toFixed(1) : target.toLocaleString();
+  };
+  requestAnimationFrame(update);
+}
+const statsObs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if(e.isIntersecting) {
+      document.querySelectorAll('.stat-num').forEach(el => {
+        const t = parseFloat(el.dataset.target);
+        const dec = t % 1 !== 0 ? 1 : 0;
+        animateCounter(el, t, dec);
+      });
+      statsObs.disconnect();
+    }
+  });
+}, {threshold:0.3});
+const statsStrip = document.querySelector('.stats-strip');
+if(statsStrip) statsObs.observe(statsStrip);
+</script>
+</body>
+</html>

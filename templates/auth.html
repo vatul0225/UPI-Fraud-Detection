@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FraudX — Authentication</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg:#01050a;--surface:#060e18;--card:#0a1628;
+  --cyan:#00f5ff;--green:#00ff88;--pink:#ff0066;
+  --text:#e0f0ff;--muted:#4a7090;--border:rgba(0,245,255,0.12);
+  --error:#ff4466;--success:#00ff88;
+}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:'Rajdhani',sans-serif;
+  min-height:100vh;display:flex;overflow:hidden;
+}
+
+/* Left panel */
+.left-panel{
+  width:55%;background:var(--surface);
+  display:flex;flex-direction:column;justify-content:center;
+  padding:60px 80px;position:relative;overflow:hidden;
+}
+.left-panel::before{
+  content:'';position:absolute;inset:0;
+  background:
+    radial-gradient(ellipse at 20% 50%, rgba(0,245,255,0.06) 0%, transparent 60%),
+    radial-gradient(ellipse at 80% 20%, rgba(0,255,136,0.04) 0%, transparent 50%);
+}
+.left-bg-text{
+  position:absolute;font-family:'Orbitron',monospace;
+  font-size:200px;font-weight:900;
+  color:rgba(0,245,255,0.02);
+  bottom:-40px;left:-20px;white-space:nowrap;
+  pointer-events:none;letter-spacing:-10px;
+}
+
+/* Logo */
+.auth-logo{
+  position:absolute;top:32px;left:80px;
+  font-family:'Orbitron',monospace;font-size:18px;font-weight:900;
+  color:var(--cyan);letter-spacing:4px;text-decoration:none;
+  text-shadow:0 0 20px rgba(0,245,255,0.4);
+}
+.auth-logo span{color:var(--green);}
+
+.left-content{position:relative;z-index:1;}
+.left-tag{
+  font-size:11px;letter-spacing:4px;text-transform:uppercase;
+  color:var(--cyan);margin-bottom:20px;
+  display:flex;align-items:center;gap:10px;
+}
+.left-tag::before{content:'//';font-family:'Orbitron',monospace;opacity:0.4;}
+.left-title{
+  font-family:'Orbitron',monospace;
+  font-size:clamp(32px,3.5vw,52px);font-weight:900;
+  line-height:1.05;margin-bottom:20px;
+}
+.left-title .accent{color:var(--cyan);}
+.left-title .accent2{color:var(--green);}
+.left-desc{font-size:16px;color:var(--muted);line-height:1.6;margin-bottom:48px;max-width:460px;}
+
+/* Feature pills */
+.feature-list{display:flex;flex-direction:column;gap:16px;}
+.feature-item{
+  display:flex;align-items:center;gap:16px;
+  padding:16px 20px;
+  background:rgba(0,245,255,0.03);
+  border:1px solid var(--border);
+  transition:border-color .3s,background .3s;
+}
+.feature-item:hover{border-color:rgba(0,245,255,0.3);background:rgba(0,245,255,0.06);}
+.feature-icon{
+  width:40px;height:40px;flex-shrink:0;
+  background:linear-gradient(135deg,rgba(0,245,255,0.15),rgba(0,255,136,0.1));
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;
+}
+.feature-info .ftitle{font-weight:600;font-size:14px;letter-spacing:1px;margin-bottom:2px;}
+.feature-info .fsub{font-size:12px;color:var(--muted);}
+
+/* Right panel - Auth form */
+.right-panel{
+  width:45%;display:flex;align-items:center;justify-content:center;
+  padding:40px;background:var(--bg);
+  position:relative;
+}
+.right-panel::before{
+  content:'';position:absolute;left:0;top:10%;bottom:10%;
+  width:1px;
+  background:linear-gradient(180deg,transparent,var(--cyan),var(--green),transparent);
+  opacity:0.3;
+}
+
+.auth-box{width:100%;max-width:420px;}
+.auth-tabs{display:flex;margin-bottom:40px;border-bottom:1px solid var(--border);}
+.tab-btn{
+  flex:1;padding:14px;
+  background:none;border:none;cursor:pointer;
+  font-family:'Rajdhani',sans-serif;font-size:14px;font-weight:600;
+  letter-spacing:2px;text-transform:uppercase;
+  color:var(--muted);position:relative;
+  transition:color .2s;
+}
+.tab-btn.active{color:var(--cyan);}
+.tab-btn.active::after{
+  content:'';position:absolute;bottom:-1px;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,var(--cyan),var(--green));
+}
+
+/* Forms */
+.auth-form{display:none;}
+.auth-form.active{display:block;animation:formIn .3s ease;}
+@keyframes formIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+.form-title{
+  font-family:'Orbitron',monospace;font-size:22px;font-weight:900;
+  margin-bottom:8px;
+}
+.form-subtitle{font-size:14px;color:var(--muted);margin-bottom:32px;line-height:1.5;}
+
+.field{margin-bottom:20px;position:relative;}
+.field label{
+  display:block;font-size:11px;font-weight:600;
+  letter-spacing:2px;text-transform:uppercase;
+  color:var(--muted);margin-bottom:8px;
+}
+.field input{
+  width:100%;padding:14px 16px;
+  background:rgba(0,245,255,0.03);
+  border:1px solid var(--border);
+  color:var(--text);
+  font-family:'Rajdhani',sans-serif;font-size:15px;font-weight:500;
+  transition:border-color .2s,background .2s;outline:none;
+}
+.field input:focus{
+  border-color:rgba(0,245,255,0.5);
+  background:rgba(0,245,255,0.06);
+}
+.field input::placeholder{color:rgba(74,112,144,0.5);}
+.field input.error{border-color:var(--error);}
+
+/* Password strength */
+.pwd-strength{margin-top:8px;display:none;}
+.pwd-strength.visible{display:block;}
+.strength-bar{height:3px;background:var(--border);margin-bottom:6px;}
+.strength-fill{height:100%;width:0%;transition:width .3s,background .3s;}
+.strength-text{font-size:11px;letter-spacing:1px;text-transform:uppercase;}
+
+/* Field icon */
+.field-icon{
+  position:absolute;right:14px;top:38px;
+  color:var(--muted);font-size:16px;cursor:pointer;
+}
+
+.field-error{
+  font-size:12px;color:var(--error);
+  margin-top:6px;display:none;letter-spacing:.5px;
+}
+.field-error.show{display:block;}
+
+/* Submit button */
+.btn-auth{
+  width:100%;padding:16px;margin-top:8px;
+  background:linear-gradient(135deg,var(--cyan),var(--green));
+  color:#000;border:none;cursor:pointer;
+  font-family:'Orbitron',monospace;font-size:14px;font-weight:700;
+  letter-spacing:2px;text-transform:uppercase;
+  transition:all .2s;position:relative;overflow:hidden;
+  clip-path:polygon(10px 0%,100% 0%,calc(100% - 10px) 100%,0% 100%);
+}
+.btn-auth::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,var(--green),var(--cyan));
+  opacity:0;transition:opacity .2s;
+}
+.btn-auth:hover::before{opacity:1;}
+.btn-auth:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(0,245,255,0.35);}
+.btn-auth:active{transform:translateY(0);}
+.btn-auth span{position:relative;z-index:1;}
+.btn-auth.loading{pointer-events:none;opacity:.7;}
+
+/* Divider */
+.auth-divider{
+  display:flex;align-items:center;gap:12px;
+  margin:24px 0;color:var(--muted);font-size:12px;letter-spacing:2px;
+}
+.auth-divider::before,.auth-divider::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* Social buttons */
+.social-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.btn-social{
+  padding:12px;border:1px solid var(--border);
+  background:transparent;color:var(--muted);
+  font-family:'Rajdhani',sans-serif;font-size:13px;font-weight:600;
+  letter-spacing:1px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  transition:all .2s;
+}
+.btn-social:hover{border-color:rgba(0,245,255,0.3);color:var(--text);}
+
+/* Success state */
+.success-msg{
+  display:none;text-align:center;padding:40px 20px;
+  animation:formIn .4s ease;
+}
+.success-msg.show{display:block;}
+.success-icon{font-size:60px;margin-bottom:16px;display:block;}
+.success-title{font-family:'Orbitron',monospace;font-size:20px;font-weight:900;color:var(--green);margin-bottom:8px;}
+.success-sub{color:var(--muted);font-size:14px;line-height:1.5;}
+
+/* Grid lines decoration */
+.grid-lines{
+  position:absolute;inset:0;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(0,245,255,0.02) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,245,255,0.02) 1px,transparent 1px);
+  background-size:40px 40px;
+}
+
+@media(max-width:768px){
+  .left-panel{display:none;}
+  .right-panel{width:100%;padding:24px;}
+}
+</style>
+</head>
+<body>
+<div class="left-panel">
+  <div class="grid-lines"></div>
+  <a href="/landing" class="auth-logo">FRAUD<span>X</span></a>
+  <div class="left-bg-text">SECURE</div>
+  <div class="left-content">
+    <div class="left-tag">Next-Gen Protection</div>
+    <h1 class="left-title">
+      Protect Every<br>
+      <span class="accent">UPI</span> Transaction<br>
+      <span class="accent2">Instantly</span>
+    </h1>
+    <p class="left-desc">Join FraudX and get access to our ML-powered fraud detection dashboard. Real-time analysis, UPI ID validation, and complete transaction security.</p>
+    <div class="feature-list">
+      <div class="feature-item">
+        <div class="feature-icon">🧠</div>
+        <div class="feature-info">
+          <div class="ftitle">ML-Powered Detection</div>
+          <div class="fsub">4 ensemble models, AUC 0.77+</div>
+        </div>
+      </div>
+      <div class="feature-item">
+        <div class="feature-icon">🆔</div>
+        <div class="feature-info">
+          <div class="ftitle">UPI ID Validation</div>
+          <div class="fsub">200+ fraud patterns detected</div>
+        </div>
+      </div>
+      <div class="feature-item">
+        <div class="feature-icon">📊</div>
+        <div class="feature-info">
+          <div class="ftitle">Analytics Dashboard</div>
+          <div class="fsub">Full transaction history & insights</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="right-panel">
+  <div class="auth-box">
+    <div class="auth-tabs">
+      <button class="tab-btn active" onclick="switchTab('login')">Sign In</button>
+      <button class="tab-btn" onclick="switchTab('register')">Register</button>
+    </div>
+
+    <!-- LOGIN FORM -->
+    <div class="auth-form active" id="loginForm">
+      <div class="form-title">Welcome back</div>
+      <div class="form-subtitle">Sign in to access your fraud detection dashboard</div>
+
+      <div class="field">
+        <label>Email Address</label>
+        <input type="email" id="loginEmail" placeholder="you@example.com" autocomplete="email">
+        <div class="field-error" id="loginEmailErr">Please enter a valid email</div>
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" id="loginPwd" placeholder="••••••••" autocomplete="current-password">
+        <span class="field-icon" onclick="togglePwd('loginPwd',this)">👁</span>
+        <div class="field-error" id="loginPwdErr">Password required</div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;margin:-8px 0 16px;">
+        <a href="#" style="font-size:13px;color:var(--cyan);text-decoration:none;letter-spacing:1px;">Forgot password?</a>
+      </div>
+
+      <button class="btn-auth" onclick="handleLogin()" id="loginBtn"><span>Sign In →</span></button>
+
+      <div class="auth-divider">or continue with</div>
+      <div class="social-btns">
+        <button class="btn-social" onclick="demoLogin()">Demo Account</button>
+        <button class="btn-social" onclick="switchTab('register')">Register Free</button>
+      </div>
+
+      <div class="success-msg" id="loginSuccess">
+        <span class="success-icon">✅</span>
+        <div class="success-title">ACCESS GRANTED</div>
+        <div class="success-sub">Redirecting to dashboard...</div>
+      </div>
+    </div>
+
+    <!-- REGISTER FORM -->
+    <div class="auth-form" id="registerForm">
+      <div class="form-title">Create account</div>
+      <div class="form-subtitle">Start detecting UPI fraud for free today</div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div class="field">
+          <label>First Name</label>
+          <input type="text" id="regFirst" placeholder="Rahul">
+          <div class="field-error" id="regFirstErr">Required</div>
+        </div>
+        <div class="field">
+          <label>Last Name</label>
+          <input type="text" id="regLast" placeholder="Sharma">
+        </div>
+      </div>
+      <div class="field">
+        <label>Email Address</label>
+        <input type="email" id="regEmail" placeholder="you@example.com">
+        <div class="field-error" id="regEmailErr">Valid email required</div>
+      </div>
+      <div class="field">
+        <label>Phone Number</label>
+        <input type="tel" id="regPhone" placeholder="+91 98765 43210">
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" id="regPwd" placeholder="Min 8 characters" oninput="checkStrength(this.value)">
+        <span class="field-icon" onclick="togglePwd('regPwd',this)">👁</span>
+        <div class="pwd-strength" id="pwdStrength">
+          <div class="strength-bar"><div class="strength-fill" id="strengthFill"></div></div>
+          <div class="strength-text" id="strengthText"></div>
+        </div>
+        <div class="field-error" id="regPwdErr">Min 8 characters required</div>
+      </div>
+      <div class="field">
+        <label>Confirm Password</label>
+        <input type="password" id="regPwd2" placeholder="Repeat password">
+        <div class="field-error" id="regPwd2Err">Passwords don't match</div>
+      </div>
+
+      <div style="display:flex;align-items:flex-start;gap:10px;margin:4px 0 20px;">
+        <input type="checkbox" id="regTerms" style="margin-top:3px;accent-color:var(--cyan);width:16px;height:16px;flex-shrink:0;">
+        <label for="regTerms" style="font-size:13px;color:var(--muted);cursor:pointer;line-height:1.4;">
+          I agree to the <a href="#" style="color:var(--cyan);text-decoration:none;">Terms of Service</a> and <a href="#" style="color:var(--cyan);text-decoration:none;">Privacy Policy</a>
+        </label>
+      </div>
+
+      <button class="btn-auth" onclick="handleRegister()" id="regBtn"><span>Create Account →</span></button>
+
+      <div class="success-msg" id="regSuccess">
+        <span class="success-icon">🚀</span>
+        <div class="success-title">ACCOUNT CREATED!</div>
+        <div class="success-sub">Welcome to FraudX.<br>Redirecting to dashboard...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Tab switching
+function switchTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach((b,i) => {
+    b.classList.toggle('active', (i===0&&tab==='login')||(i===1&&tab==='register'));
+  });
+  document.getElementById('loginForm').classList.toggle('active', tab==='login');
+  document.getElementById('registerForm').classList.toggle('active', tab==='register');
+}
+
+// Toggle password visibility
+function togglePwd(id, icon) {
+  const el = document.getElementById(id);
+  if(el.type==='password') { el.type='text'; icon.textContent='🙈'; }
+  else { el.type='password'; icon.textContent='👁'; }
+}
+
+// Password strength
+function checkStrength(pwd) {
+  const bar = document.getElementById('pwdStrength');
+  const fill = document.getElementById('strengthFill');
+  const text = document.getElementById('strengthText');
+  bar.classList.add('visible');
+  let score = 0;
+  if(pwd.length >= 8) score++;
+  if(/[A-Z]/.test(pwd)) score++;
+  if(/[0-9]/.test(pwd)) score++;
+  if(/[^A-Za-z0-9]/.test(pwd)) score++;
+  const levels = [
+    {w:'25%', bg:'#ff4466', label:'WEAK'},
+    {w:'50%', bg:'#ffaa00', label:'FAIR'},
+    {w:'75%', bg:'#ffdd00', label:'GOOD'},
+    {w:'100%', bg:'#00ff88', label:'STRONG'},
+  ];
+  const l = levels[score-1] || levels[0];
+  fill.style.width = l.w;
+  fill.style.background = l.bg;
+  text.textContent = l.label;
+  text.style.color = l.bg;
+}
+
+// Validation helpers
+function showErr(id, msg) {
+  const el = document.getElementById(id);
+  el.textContent = msg; el.classList.add('show');
+}
+function clearErr(id) { document.getElementById(id).classList.remove('show'); }
+function setError(inputId, errId, msg) {
+  document.getElementById(inputId).classList.add('error');
+  showErr(errId, msg); return false;
+}
+function clearField(inputId, errId) {
+  document.getElementById(inputId).classList.remove('error');
+  clearErr(errId); return true;
+}
+
+// LOGIN
+function handleLogin() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const pwd   = document.getElementById('loginPwd').value;
+  let valid = true;
+  clearField('loginEmail','loginEmailErr'); clearField('loginPwd','loginPwdErr');
+
+  if(!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+    valid = setError('loginEmail','loginEmailErr','Please enter a valid email address');
+  if(!pwd)
+    valid = setError('loginPwd','loginPwdErr','Password is required');
+
+  if(!valid) return;
+
+  // Simulate auth
+  const btn = document.getElementById('loginBtn');
+  btn.classList.add('loading');
+  btn.querySelector('span').textContent = 'Authenticating...';
+
+  setTimeout(() => {
+    // Store user in localStorage
+    const users = JSON.parse(localStorage.getItem('fs_users') || '[]');
+    const user = users.find(u => u.email === email && u.pwd === pwd);
+    if(!user) {
+      // Allow demo or first-time
+      if(email === 'demo@fraudshield.com' && pwd === 'demo1234') {
+        localStorage.setItem('fs_current_user', JSON.stringify({
+          name: 'Demo User', email, role: 'Analyst',
+          joined: new Date().toLocaleDateString()
+        }));
+        showLoginSuccess();
+      } else {
+        btn.classList.remove('loading');
+        btn.querySelector('span').textContent = 'Sign In →';
+        setError('loginPwd','loginPwdErr','Invalid credentials. Try demo@fraudshield.com / demo1234');
+      }
+      return;
+    }
+    localStorage.setItem('fs_current_user', JSON.stringify({
+      name: user.name, email: user.email, role: user.role || 'Analyst',
+      joined: user.joined
+    }));
+    showLoginSuccess();
+  }, 1200);
+}
+
+function demoLogin() {
+  document.getElementById('loginEmail').value = 'demo@fraudshield.com';
+  document.getElementById('loginPwd').value   = 'demo1234';
+  handleLogin();
+}
+
+function showLoginSuccess() {
+  document.getElementById('loginForm').querySelector('button').style.display='none';
+  document.getElementById('loginSuccess').classList.add('show');
+  setTimeout(() => window.location.href = '/dashboard', 1500);
+}
+
+// REGISTER
+function handleRegister() {
+  const first = document.getElementById('regFirst').value.trim();
+  const last  = document.getElementById('regLast').value.trim();
+  const email = document.getElementById('regEmail').value.trim();
+  const pwd   = document.getElementById('regPwd').value;
+  const pwd2  = document.getElementById('regPwd2').value;
+  const terms = document.getElementById('regTerms').checked;
+  let valid = true;
+
+  clearField('regFirst','regFirstErr'); clearField('regEmail','regEmailErr');
+  clearField('regPwd','regPwdErr'); clearField('regPwd2','regPwd2Err');
+
+  if(!first) valid = setError('regFirst','regFirstErr','First name required');
+  if(!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+    valid = setError('regEmail','regEmailErr','Valid email required');
+  if(pwd.length < 8)
+    valid = setError('regPwd','regPwdErr','Minimum 8 characters required');
+  if(pwd !== pwd2)
+    valid = setError('regPwd2','regPwd2Err','Passwords do not match');
+  if(!terms) { alert('Please accept the terms of service'); valid = false; }
+
+  if(!valid) return;
+
+  const btn = document.getElementById('regBtn');
+  btn.classList.add('loading');
+  btn.querySelector('span').textContent = 'Creating Account...';
+
+  setTimeout(() => {
+    const users = JSON.parse(localStorage.getItem('fs_users') || '[]');
+    if(users.find(u => u.email === email)) {
+      btn.classList.remove('loading');
+      btn.querySelector('span').textContent = 'Create Account →';
+      setError('regEmail','regEmailErr','Email already registered');
+      return;
+    }
+    const newUser = {
+      name: `${first} ${last}`, email, pwd, role: 'Analyst',
+      joined: new Date().toLocaleDateString('en-IN'),
+      phone: document.getElementById('regPhone').value
+    };
+    users.push(newUser);
+    localStorage.setItem('fs_users', JSON.stringify(users));
+    localStorage.setItem('fs_current_user', JSON.stringify({
+      name: newUser.name, email: newUser.email,
+      role: newUser.role, joined: newUser.joined
+    }));
+    document.getElementById('registerForm').querySelector('button').style.display='none';
+    document.getElementById('regSuccess').classList.add('show');
+    setTimeout(() => window.location.href = '/dashboard', 1600);
+  }, 1400);
+}
+
+// Enter key support
+document.addEventListener('keydown', e => {
+  if(e.key === 'Enter') {
+    const loginActive = document.getElementById('loginForm').classList.contains('active');
+    if(loginActive) handleLogin(); else handleRegister();
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UPI Fraud Detection System</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#050a0e;--surface:#0d1821;--surface2:#122030;
+    --accent:#00d4ff;--accent2:#ff4b6e;--accent3:#00ff9d;
+    --warn:#ffb347;--text:#e8f4f8;--text-dim:#6b8fa3;
+    --border:#1a3348;
+    --safe:#00ff9d;--low:#4ade80;--medium:#ffb347;--high:#ff6b35;--critical:#ff4b6e;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-height:100vh;overflow-x:hidden;}
+  body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,212,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,212,255,.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0;}
+  .orb{position:fixed;border-radius:50%;filter:blur(100px);pointer-events:none;z-index:0;}
+  .orb-1{width:400px;height:400px;background:rgba(0,212,255,.06);top:-100px;left:-100px;}
+  .orb-2{width:300px;height:300px;background:rgba(255,75,110,.06);bottom:100px;right:-50px;}
+  .container{max-width:1200px;margin:0 auto;padding:0 24px;position:relative;z-index:1;}
+  header{border-bottom:1px solid var(--border);padding:20px 0;background:rgba(5,10,14,.9);backdrop-filter:blur(20px);position:sticky;top:0;z-index:100;}
+  .header-inner{display:flex;align-items:center;justify-content:space-between;}
+  .logo{display:flex;align-items:center;gap:12px;}
+  .logo-icon{width:40px;height:40px;background:linear-gradient(135deg,var(--accent),var(--accent3));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;}
+  .logo h1{font-size:20px;font-weight:800;letter-spacing:-.5px;}
+  .logo span{color:var(--accent);}
+  .status-badge{display:flex;align-items:center;gap:8px;background:rgba(0,255,157,.1);border:1px solid rgba(0,255,157,.3);border-radius:100px;padding:6px 14px;font-size:13px;color:var(--accent3);font-family:'JetBrains Mono',monospace;}
+  .status-dot{width:8px;height:8px;background:var(--accent3);border-radius:50%;animation:pulse 2s infinite;}
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.8)}}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  main{padding:40px 0;}
+  .stats-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:40px;}
+  .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;position:relative;overflow:hidden;transition:transform .2s,border-color .2s;}
+  .stat-card:hover{transform:translateY(-2px);border-color:var(--accent);}
+  .stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--accent),transparent);}
+  .stat-label{font-size:12px;color:var(--text-dim);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;}
+  .stat-value{font-size:28px;font-weight:800;font-family:'JetBrains Mono',monospace;color:var(--accent);}
+  .stat-sub{font-size:12px;color:var(--text-dim);margin-top:4px;}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:40px;}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:28px;}
+  .card-title{font-size:16px;font-weight:700;margin-bottom:20px;display:flex;align-items:center;gap:10px;}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .form-group{display:flex;flex-direction:column;gap:6px;}
+  .form-group.full{grid-column:1/-1;}
+  label{font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-dim);}
+  input,select{background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:13px;padding:10px 12px;transition:border-color .2s;width:100%;}
+  input:focus,select:focus{outline:none;border-color:var(--accent);}
+  select option{background:var(--surface);}
+
+  /* UPI input with live badge */
+  .upi-input-wrap{position:relative;display:flex;align-items:center;}
+  .upi-input-wrap input{padding-right:90px;}
+  .upi-badge{position:absolute;right:8px;font-size:10px;font-weight:700;letter-spacing:1px;padding:3px 8px;border-radius:4px;text-transform:uppercase;transition:all .3s;}
+  .upi-badge.checking{color:var(--text-dim);background:rgba(107,143,163,.15);}
+  .upi-badge.safe{color:var(--safe);background:rgba(0,255,157,.12);}
+  .upi-badge.low{color:var(--low);background:rgba(74,222,128,.12);}
+  .upi-badge.medium{color:var(--medium);background:rgba(255,179,71,.12);}
+  .upi-badge.high{color:var(--high);background:rgba(255,107,53,.12);}
+  .upi-badge.critical{color:var(--critical);background:rgba(255,75,110,.15);}
+  .upi-badge.invalid{color:var(--critical);background:rgba(255,75,110,.15);}
+
+  .upi-detail{font-size:11px;margin-top:4px;padding:6px 10px;border-radius:6px;display:none;}
+  .upi-detail.visible{display:block;}
+  .upi-detail.safe,.upi-detail.low{background:rgba(0,255,157,.06);color:var(--safe);border:1px solid rgba(0,255,157,.2);}
+  .upi-detail.medium{background:rgba(255,179,71,.06);color:var(--medium);border:1px solid rgba(255,179,71,.2);}
+  .upi-detail.high,.upi-detail.critical,.upi-detail.invalid{background:rgba(255,75,110,.08);color:var(--critical);border:1px solid rgba(255,75,110,.2);}
+
+  .toggle-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;}
+  .toggle-item{display:flex;align-items:center;justify-content:space-between;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:12px;cursor:pointer;transition:border-color .2s;}
+  .toggle-item:hover{border-color:var(--accent);}
+  .toggle-item input[type="checkbox"]{display:none;}
+  .toggle-switch{width:32px;height:18px;background:var(--border);border-radius:100px;position:relative;transition:background .2s;flex-shrink:0;}
+  .toggle-switch::after{content:'';position:absolute;width:12px;height:12px;background:white;border-radius:50%;top:3px;left:3px;transition:transform .2s;}
+  .toggle-item.active .toggle-switch{background:var(--accent);}
+  .toggle-item.active .toggle-switch::after{transform:translateX(14px);}
+  .btn-row{display:flex;gap:12px;margin-top:20px;}
+  .btn{flex:1;padding:14px;border-radius:10px;border:none;font-family:'Syne',sans-serif;font-size:14px;font-weight:700;cursor:pointer;letter-spacing:.5px;transition:all .2s;}
+  .btn-primary{background:linear-gradient(135deg,var(--accent),#0099cc);color:var(--bg);}
+  .btn-primary:hover{transform:translateY(-1px);box-shadow:0 4px 20px rgba(0,212,255,.3);}
+  .btn-secondary{background:transparent;border:1px solid var(--border);color:var(--text-dim);}
+  .btn-secondary:hover{border-color:var(--accent);color:var(--accent);}
+  .result-panel{display:none;}
+  .result-panel.visible{display:block;}
+  .risk-meter{margin:20px 0;}
+  .risk-bar-bg{height:8px;background:var(--border);border-radius:100px;overflow:hidden;margin:8px 0;}
+  .risk-bar-fill{height:100%;border-radius:100px;transition:width 1s ease;}
+  .risk-percentage{font-size:48px;font-weight:800;font-family:'JetBrains Mono',monospace;line-height:1;margin:16px 0 8px;}
+  .risk-level-badge{display:inline-block;padding:4px 14px;border-radius:100px;font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;}
+  .verdict-banner{border-radius:12px;padding:16px 20px;margin:20px 0;display:flex;align-items:center;gap:14px;font-size:14px;font-weight:600;}
+  .risk-factors-list{list-style:none;margin-top:12px;}
+  .risk-factors-list li{display:flex;align-items:flex-start;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;color:var(--text-dim);}
+  .risk-factors-list li::before{content:'⚠';color:var(--warn);flex-shrink:0;}
+  .upi-result-box{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:14px;margin-top:12px;}
+  .upi-result-box.safe,.upi-result-box.low{border-color:rgba(0,255,157,.3);}
+  .upi-result-box.medium{border-color:rgba(255,179,71,.3);}
+  .upi-result-box.high,.upi-result-box.critical,.upi-result-box.invalid{border-color:rgba(255,75,110,.35);}
+  .upi-result-title{font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;color:var(--text-dim);}
+  .upi-issue{font-size:12px;padding:4px 0;color:var(--critical);}
+  .upi-warn{font-size:12px;padding:4px 0;color:var(--warn);}
+  .score-breakdown{display:flex;gap:12px;margin:12px 0;font-family:'JetBrains Mono',monospace;font-size:12px;}
+  .score-pill{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:6px 10px;color:var(--text-dim);}
+  .score-pill span{font-weight:700;}
+  .sample-btns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px;}
+  .sample-btn{background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text-dim);font-size:12px;padding:7px 12px;cursor:pointer;font-family:'Syne',sans-serif;transition:all .2s;}
+  .sample-btn:hover{border-color:var(--accent);color:var(--accent);}
+  .model-metrics{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;}
+  .metric-item{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:12px;}
+  .metric-name{font-size:11px;color:var(--text-dim);letter-spacing:1px;text-transform:uppercase;}
+  .metric-val{font-size:20px;font-weight:700;font-family:'JetBrains Mono',monospace;color:var(--accent);margin-top:4px;}
+  .feat-bar{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+  .feat-name{font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--text-dim);width:180px;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .feat-bar-bg{flex:1;height:6px;background:var(--border);border-radius:100px;overflow:hidden;}
+  .feat-bar-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent3));border-radius:100px;}
+  .feat-pct{font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--text-dim);width:40px;text-align:right;}
+  .loading{display:none;text-align:center;padding:40px;color:var(--text-dim);}
+  .loading.visible{display:block;}
+  .spinner{width:36px;height:36px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 16px;}
+  .history-table{width:100%;border-collapse:collapse;font-size:13px;}
+  .history-table th{text-align:left;padding:10px 12px;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim);border-bottom:1px solid var(--border);}
+  .history-table td{padding:12px;border-bottom:1px solid rgba(26,51,72,.5);font-family:'JetBrains Mono',monospace;font-size:12px;}
+  .badge{padding:3px 8px;border-radius:4px;font-size:10px;font-weight:700;letter-spacing:1px;}
+  .badge-safe{background:rgba(0,255,157,.15);color:var(--accent3);}
+  .badge-low{background:rgba(74,222,128,.15);color:var(--low);}
+  .badge-medium{background:rgba(255,179,71,.15);color:var(--medium);}
+  .badge-high{background:rgba(255,107,53,.15);color:var(--high);}
+  .badge-critical{background:rgba(255,75,110,.15);color:var(--critical);}
+  .divider{border:none;border-top:1px solid var(--border);margin:18px 0;}
+  ::-webkit-scrollbar{width:6px;}
+  ::-webkit-scrollbar-track{background:var(--bg);}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+  @media(max-width:768px){.stats-bar{grid-template-columns:1fr 1fr;}.two-col{grid-template-columns:1fr;}.form-grid{grid-template-columns:1fr;}.toggle-grid{grid-template-columns:1fr;}.model-metrics{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<div class="orb orb-1"></div><div class="orb orb-2"></div>
+
+<header>
+  <div class="container">
+    <div class="header-inner">
+      <div class="logo">
+        <div class="logo-icon">🔐</div>
+        <h1>UPI <span>FraudX</span></h1>
+      </div>
+      <div class="status-badge"><div class="status-dot"></div>ML Engine Online</div>
+    </div>
+  </div>
+</header>
+
+<main><div class="container">
+
+  <!-- Stats -->
+  <div class="stats-bar">
+    <div class="stat-card"><div class="stat-label">Best Model</div><div class="stat-value" id="statModel" style="font-size:15px;margin-top:4px">—</div><div class="stat-sub">Auto-selected</div></div>
+    <div class="stat-card"><div class="stat-label">ROC-AUC</div><div class="stat-value" id="statAUC">—</div><div class="stat-sub">Test Set</div></div>
+    <div class="stat-card"><div class="stat-label">F1 Score</div><div class="stat-value" id="statF1">—</div><div class="stat-sub">Fraud Class</div></div>
+    <div class="stat-card"><div class="stat-label">UPI Patterns</div><div class="stat-value" style="font-size:20px;margin-top:6px">200+</div><div class="stat-sub">Fraud signatures</div></div>
+  </div>
+
+  <!-- Main two-col -->
+  <div class="two-col">
+    <!-- LEFT: Form -->
+    <div class="card">
+      <div class="card-title"><span>⚡</span> Analyze Transaction</div>
+      <div class="sample-btns">
+        <button class="sample-btn" onclick="loadSample(0)">✅ Normal Txn</button>
+        <button class="sample-btn" onclick="loadSample(2)">⚠️ Medium Risk</button>
+        <button class="sample-btn" onclick="loadSample(1)">🚨 Fraud Txn</button>
+      </div>
+
+      <!-- UPI IDs (new section) -->
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:16px;">
+        <div style="font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent);margin-bottom:12px;">🆔 UPI IDs (Fraud Pattern Check)</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Sender UPI ID</label>
+            <div class="upi-input-wrap">
+              <input type="text" id="sender_upi_id" placeholder="e.g. rahul@okaxis" oninput="liveUpiCheck('sender')">
+              <span class="upi-badge checking" id="sender_upi_badge">—</span>
+            </div>
+            <div class="upi-detail" id="sender_upi_detail"></div>
+          </div>
+          <div class="form-group">
+            <label>Receiver UPI ID</label>
+            <div class="upi-input-wrap">
+              <input type="text" id="receiver_upi_id" placeholder="e.g. shop@paytm" oninput="liveUpiCheck('receiver')">
+              <span class="upi-badge checking" id="receiver_upi_badge">—</span>
+            </div>
+            <div class="upi-detail" id="receiver_upi_detail"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Transaction fields -->
+      <div class="form-grid">
+        <div class="form-group"><label>Amount (₹)</label><input type="number" id="amount" value="500" min="1"></div>
+        <div class="form-group"><label>Hour (0-23)</label><input type="number" id="hour" value="14" min="0" max="23"></div>
+        <div class="form-group"><label>UPI App</label>
+          <select id="app_used"><option>PhonePe</option><option>GPay</option><option>Paytm</option><option>BHIM</option><option>AmazonPay</option><option>WhatsApp</option></select>
+        </div>
+        <div class="form-group"><label>Category</label>
+          <select id="merchant_category"><option>P2P</option><option>Food</option><option>Retail</option><option>Travel</option><option>Bills</option><option>Recharge</option><option>eCommerce</option><option>Investment</option></select>
+        </div>
+        <div class="form-group"><label>Sender Bank</label>
+          <select id="sender_bank"><option>HDFC</option><option>SBI</option><option>ICICI</option><option>Axis</option><option>Kotak</option><option>PNB</option><option>BOB</option><option>Canara</option></select>
+        </div>
+        <div class="form-group"><label>Receiver Bank</label>
+          <select id="receiver_bank"><option>SBI</option><option>HDFC</option><option>ICICI</option><option>Axis</option><option>Kotak</option><option>PNB</option><option>BOB</option><option>Canara</option></select>
+        </div>
+        <div class="form-group"><label>Sender Acct Age (days)</label><input type="number" id="sender_account_age_days" value="365" min="0"></div>
+        <div class="form-group"><label>Receiver Acct Age (days)</label><input type="number" id="receiver_account_age_days" value="200" min="0"></div>
+        <div class="form-group"><label>Txns Last 1hr</label><input type="number" id="txn_count_last_1hr" value="1" min="0"></div>
+        <div class="form-group"><label>Txns Last 24hr</label><input type="number" id="txn_count_last_24hr" value="3" min="0"></div>
+        <div class="form-group"><label>Avg Txn Amount (30d ₹)</label><input type="number" id="avg_txn_amount_30d" value="500" min="1"></div>
+        <div class="form-group"><label>Failed Attempts</label><input type="number" id="failed_attempts_before" value="0" min="0"></div>
+      </div>
+
+      <div style="margin-top:16px">
+        <label style="display:block;margin-bottom:8px;">Risk Indicators</label>
+        <div class="toggle-grid">
+          <div class="toggle-item" id="tog_device" onclick="toggleItem(this,'device_changed')"><span>Device Changed</span><div class="toggle-switch"></div><input type="hidden" id="device_changed" value="0"></div>
+          <div class="toggle-item" id="tog_new_recv" onclick="toggleItem(this,'new_receiver')"><span>New Receiver</span><div class="toggle-switch"></div><input type="hidden" id="new_receiver" value="0"></div>
+          <div class="toggle-item" id="tog_location" onclick="toggleItem(this,'location_mismatch')"><span>Location Mismatch</span><div class="toggle-switch"></div><input type="hidden" id="location_mismatch" value="0"></div>
+          <div class="toggle-item" id="tog_vpn" onclick="toggleItem(this,'vpn_detected')"><span>VPN Detected</span><div class="toggle-switch"></div><input type="hidden" id="vpn_detected" value="0"></div>
+          <div class="toggle-item" id="tog_weekend" onclick="toggleItem(this,'is_weekend')"><span>Weekend</span><div class="toggle-switch"></div><input type="hidden" id="is_weekend" value="0"></div>
+          <div class="toggle-item" id="tog_latenight" onclick="toggleItem(this,'is_late_night')"><span>Late Night</span><div class="toggle-switch"></div><input type="hidden" id="is_late_night" value="0"></div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="analyzeTransaction()">🔍 Analyze Transaction</button>
+        <button class="btn btn-secondary" onclick="resetForm()">↺ Reset</button>
+      </div>
+    </div>
+
+    <!-- RIGHT: Result -->
+    <div class="card">
+      <div class="card-title"><span>📊</span> Analysis Result</div>
+      <div id="placeholder" style="text-align:center;padding:60px 0;color:var(--text-dim);">
+        <div style="font-size:48px;margin-bottom:16px;">🛡️</div>
+        <div style="font-size:15px;font-weight:600;">Submit a transaction to analyze</div>
+        <div style="font-size:13px;margin-top:8px;opacity:.6;">ML model + UPI ID pattern analysis</div>
+      </div>
+      <div class="loading" id="loading"><div class="spinner"></div>Analyzing...</div>
+      <div class="result-panel" id="resultPanel">
+        <div class="risk-meter">
+          <div style="display:flex;justify-content:space-between;align-items:flex-end;">
+            <div>
+              <div style="font-size:12px;color:var(--text-dim);letter-spacing:1px;text-transform:uppercase">Fraud Probability</div>
+              <div class="risk-percentage" id="riskPct">0%</div>
+              <span class="risk-level-badge" id="riskBadge">LOW</span>
+            </div>
+          </div>
+          <div class="risk-bar-bg" style="margin-top:16px;"><div class="risk-bar-fill" id="riskBarFill" style="width:0%"></div></div>
+        </div>
+
+        <!-- Score breakdown ML + UPI -->
+        <div class="score-breakdown">
+          <div class="score-pill">🤖 ML Score: <span id="mlScore">—</span>%</div>
+          <div class="score-pill">🆔 UPI Boost: <span id="upiBoost">+—</span>%</div>
+        </div>
+
+        <div class="verdict-banner" id="verdictBanner">
+          <span id="verdictIcon" style="font-size:24px">✅</span>
+          <div>
+            <div id="verdictTitle" style="font-weight:700;margin-bottom:2px;">Transaction Safe</div>
+            <div id="verdictDesc" style="font-size:12px;font-weight:400;opacity:.8;"></div>
+          </div>
+        </div>
+
+        <!-- UPI validation results -->
+        <div id="upiResultsSection" style="display:none;">
+          <hr class="divider">
+          <div style="font-size:13px;font-weight:700;color:var(--text-dim);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px;">🆔 UPI ID Analysis</div>
+          <div id="senderUpiResult"></div>
+          <div id="receiverUpiResult" style="margin-top:10px;"></div>
+        </div>
+
+        <hr class="divider">
+        <div style="font-size:13px;font-weight:700;color:var(--text-dim);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;">Risk Factors</div>
+        <ul class="risk-factors-list" id="riskFactors"></ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Model + Feature Importance -->
+  <div class="two-col">
+    <div class="card">
+      <div class="card-title"><span>🤖</span> Model Performance</div>
+      <div class="model-metrics" id="modelMetrics"><div style="color:var(--text-dim);font-size:13px;">Loading...</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span>📈</span> Top Feature Importances</div>
+      <div id="featureImportance"><div style="color:var(--text-dim);font-size:13px;">Loading...</div></div>
+    </div>
+  </div>
+
+  <!-- History -->
+  <div class="card" style="margin-bottom:40px;">
+    <div class="card-title"><span>📋</span> Analysis History</div>
+    <div style="overflow-x:auto;">
+      <table class="history-table">
+        <thead><tr><th>#</th><th>Amount</th><th>Sender UPI</th><th>Receiver UPI</th><th>ML Score</th><th>Final Score</th><th>Risk</th></tr></thead>
+        <tbody id="historyBody"><tr><td colspan="7" style="text-align:center;color:var(--text-dim);padding:30px;">No analyses yet</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+</div></main>
+
+<script>
+let samples = [];
+let historyCount = 0;
+let upiTimers = {};
+
+async function loadSamples() {
+  try { const r = await fetch('/api/sample-transactions'); samples = await r.json(); } catch(e){}
+}
+
+async function loadModelInfo() {
+  try {
+    const r = await fetch('/api/model-info');
+    const data = await r.json();
+    const bm = data.best_model;
+    document.getElementById('statModel').textContent = bm || '—';
+    const best = (data.model_results || {})[bm] || {};
+    document.getElementById('statAUC').textContent = best.auc ? best.auc.toFixed(4) : '—';
+    document.getElementById('statF1').textContent  = best.f1  ? best.f1.toFixed(4)  : '—';
+    const metricsDiv = document.getElementById('modelMetrics');
+    let html = '';
+    for (const [name, metrics] of Object.entries(data.model_results || {})) {
+      html += `<div class="metric-item"><div class="metric-name">${name}</div><div class="metric-val">${metrics.auc.toFixed(4)}</div><div style="font-size:11px;color:var(--text-dim)">AUC | F1: ${metrics.f1.toFixed(3)}</div></div>`;
+    }
+    metricsDiv.innerHTML = html;
+    const fi = data.feature_importance || {};
+    const entries = Object.entries(fi).slice(0,10);
+    const max = entries[0]?.[1] || 1;
+    document.getElementById('featureImportance').innerHTML = entries.map(([feat,val]) =>
+      `<div class="feat-bar"><div class="feat-name">${feat}</div><div class="feat-bar-bg"><div class="feat-bar-fill" style="width:${(val/max*100).toFixed(0)}%"></div></div><div class="feat-pct">${(val*100).toFixed(1)}%</div></div>`
+    ).join('') || '<div style="color:var(--text-dim);font-size:13px">No data</div>';
+  } catch(e){}
+}
+
+// ── Live UPI check (debounced) ────────────────────────────────────
+function liveUpiCheck(which) {
+  clearTimeout(upiTimers[which]);
+  const input = document.getElementById(which === 'sender' ? 'sender_upi_id' : 'receiver_upi_id');
+  const badge = document.getElementById(which + '_upi_badge');
+  const detail = document.getElementById(which + '_upi_detail');
+  const val = input.value.trim();
+  if (!val) { badge.textContent = '—'; badge.className = 'upi-badge checking'; detail.className = 'upi-detail'; return; }
+  badge.textContent = '...'; badge.className = 'upi-badge checking';
+  upiTimers[which] = setTimeout(async () => {
+    try {
+      const r = await fetch('/api/check-upi', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({upi_id: val})
+      });
+      const data = await r.json();
+      if (data.error) return;
+      const lvl = data.risk_level.toLowerCase();
+      badge.textContent = data.risk_level;
+      badge.className = `upi-badge ${lvl}`;
+      detail.className = `upi-detail visible ${lvl}`;
+      detail.textContent = data.verdict;
+    } catch(e) {}
+  }, 500);
+}
+
+function loadSample(idx) {
+  if (!samples[idx]) return;
+  const s = samples[idx];
+  ['amount','hour','app_used','merchant_category','sender_bank','receiver_bank',
+   'sender_account_age_days','receiver_account_age_days','txn_count_last_1hr',
+   'txn_count_last_24hr','avg_txn_amount_30d','failed_attempts_before',
+   'sender_upi_id','receiver_upi_id'].forEach(f => {
+    const el = document.getElementById(f); if (el) el.value = s[f] ?? '';
+  });
+  // trigger live UPI check for both
+  if (s.sender_upi_id)   { setTimeout(() => liveUpiCheck('sender'), 100); }
+  if (s.receiver_upi_id) { setTimeout(() => liveUpiCheck('receiver'), 200); }
+  const toggleMap = {tog_device:'device_changed',tog_new_recv:'new_receiver',tog_location:'location_mismatch',tog_vpn:'vpn_detected',tog_weekend:'is_weekend',tog_latenight:'is_late_night'};
+  for (const [togId, fieldId] of Object.entries(toggleMap)) {
+    const val = s[fieldId] || 0;
+    document.getElementById(fieldId).value = val ? '1' : '0';
+    const togEl = document.getElementById(togId);
+    val ? togEl.classList.add('active') : togEl.classList.remove('active');
+  }
+}
+
+function toggleItem(el, fieldId) {
+  el.classList.toggle('active');
+  document.getElementById(fieldId).value = el.classList.contains('active') ? '1' : '0';
+}
+
+function getFormData() {
+  const amount = parseFloat(document.getElementById('amount').value) || 0;
+  const avg    = parseFloat(document.getElementById('avg_txn_amount_30d').value) || 1;
+  const hour   = parseInt(document.getElementById('hour').value) || 0;
+  const velScore = Math.min(100,
+    parseInt(document.getElementById('txn_count_last_1hr').value||0)*15 +
+    parseInt(document.getElementById('txn_count_last_24hr').value||0)*2 +
+    parseInt(document.getElementById('failed_attempts_before').value||0)*10);
+  return {
+    amount, hour, day_of_week: new Date().getDay(),
+    is_weekend:    parseInt(document.getElementById('is_weekend').value),
+    is_late_night: parseInt(document.getElementById('is_late_night').value),
+    app_used:           document.getElementById('app_used').value,
+    merchant_category:  document.getElementById('merchant_category').value,
+    sender_bank:        document.getElementById('sender_bank').value,
+    receiver_bank:      document.getElementById('receiver_bank').value,
+    sender_account_age_days:   parseInt(document.getElementById('sender_account_age_days').value)||0,
+    receiver_account_age_days: parseInt(document.getElementById('receiver_account_age_days').value)||0,
+    txn_count_last_1hr:  parseInt(document.getElementById('txn_count_last_1hr').value)||0,
+    txn_count_last_24hr: parseInt(document.getElementById('txn_count_last_24hr').value)||0,
+    avg_txn_amount_30d: avg,
+    amount_deviation_ratio: parseFloat((Math.abs(amount-avg)/(avg+1)).toFixed(4)),
+    device_changed:    parseInt(document.getElementById('device_changed').value),
+    new_receiver:      parseInt(document.getElementById('new_receiver').value),
+    location_mismatch: parseInt(document.getElementById('location_mismatch').value),
+    vpn_detected:      parseInt(document.getElementById('vpn_detected').value),
+    failed_attempts_before: parseInt(document.getElementById('failed_attempts_before').value)||0,
+    velocity_score: velScore,
+    cross_bank: document.getElementById('sender_bank').value !== document.getElementById('receiver_bank').value ? 1 : 0,
+    same_city: 1,
+    sender_upi_id:   document.getElementById('sender_upi_id').value.trim(),
+    receiver_upi_id: document.getElementById('receiver_upi_id').value.trim(),
+  };
+}
+
+async function analyzeTransaction() {
+  document.getElementById('placeholder').style.display = 'none';
+  document.getElementById('loading').classList.add('visible');
+  document.getElementById('resultPanel').classList.remove('visible');
+  try {
+    const r = await fetch('/predict', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(getFormData())
+    });
+    const result = await r.json();
+    if (result.error) { alert('Error: '+result.error); return; }
+    displayResult(result);
+    addToHistory(result);
+  } catch(e) {
+    alert('Connection error. Is the Flask server running?');
+  } finally {
+    document.getElementById('loading').classList.remove('visible');
+    document.getElementById('placeholder').style.display = 'none';
+  }
+}
+
+function displayResult(result) {
+  document.getElementById('resultPanel').classList.add('visible');
+  const prob  = result.fraud_probability;
+  const level = result.risk_level;
+  const colors = {LOW:'var(--safe)',MEDIUM:'var(--medium)',HIGH:'var(--high)',CRITICAL:'var(--critical)'};
+  const color  = colors[level] || 'var(--accent)';
+  document.getElementById('riskPct').textContent      = prob.toFixed(1)+'%';
+  document.getElementById('riskPct').style.color      = color;
+  document.getElementById('mlScore').textContent      = result.ml_score ?? '—';
+  document.getElementById('upiBoost').textContent     = result.upi_boost ?? '0';
+  const badge = document.getElementById('riskBadge');
+  badge.textContent = level;
+  badge.style.cssText = `background:${color}22;color:${color};border:1px solid ${color}55;`;
+  const bar = document.getElementById('riskBarFill');
+  bar.style.width = '0%'; bar.style.background = color;
+  setTimeout(() => { bar.style.width = prob+'%'; }, 100);
+  const icons  = {LOW:'✅',MEDIUM:'⚠️',HIGH:'🚨',CRITICAL:'🛑'};
+  const titles = {LOW:'Transaction Appears Safe',MEDIUM:'Moderate Risk Detected',HIGH:'High Fraud Risk',CRITICAL:'CRITICAL — Block Transaction'};
+  const banner = document.getElementById('verdictBanner');
+  banner.style.cssText = `background:${color}15;border:1px solid ${color}44;border-radius:12px;padding:16px 20px;margin:20px 0;display:flex;align-items:center;gap:14px;font-size:14px;font-weight:600;`;
+  document.getElementById('verdictIcon').textContent  = icons[level];
+  document.getElementById('verdictTitle').textContent = titles[level];
+  document.getElementById('verdictTitle').style.color = color;
+  document.getElementById('verdictDesc').textContent  = result.recommendation;
+
+  // UPI results
+  const upiSection = document.getElementById('upiResultsSection');
+  const senderDiv   = document.getElementById('senderUpiResult');
+  const receiverDiv = document.getElementById('receiverUpiResult');
+  const sv = result.sender_upi_validation;
+  const rv = result.receiver_upi_validation;
+  if (sv || rv) {
+    upiSection.style.display = 'block';
+    senderDiv.innerHTML   = sv ? renderUpiBox('Sender UPI', sv)   : '';
+    receiverDiv.innerHTML = rv ? renderUpiBox('Receiver UPI', rv) : '';
+  } else { upiSection.style.display = 'none'; }
+
+  const factorsList = document.getElementById('riskFactors');
+  factorsList.innerHTML = (result.risk_factors||[]).length
+    ? result.risk_factors.map(f => `<li>${f}</li>`).join('')
+    : '<li style="list-style:none;border:none;color:var(--accent3)">✅ No significant risk factors detected</li>';
+}
+
+function renderUpiBox(label, v) {
+  const lvl = (v.risk_level||'').toLowerCase();
+  const lvlColor = {safe:'var(--safe)',low:'var(--low)',medium:'var(--medium)',high:'var(--high)',critical:'var(--critical)',invalid:'var(--critical)'}[lvl] || 'var(--text-dim)';
+  let html = `<div class="upi-result-box ${lvl}">
+    <div class="upi-result-title">${label}: <span style="font-family:'JetBrains Mono',monospace">${v.upi_id}</span></div>
+    <div style="font-size:13px;color:${lvlColor};font-weight:600;margin-bottom:6px">${v.verdict}</div>
+    <div style="font-size:11px;color:var(--text-dim);margin-bottom:6px">Risk Score: ${v.risk_score}/100 | Handle: @${v.handle||'?'} ${v.is_known_handle?'<span style="color:var(--safe)">✓ NPCI registered</span>':'<span style="color:var(--warn)">⚠ unknown handle</span>'}</div>`;
+  (v.issues||[]).forEach(i => { html += `<div class="upi-issue">❌ ${i}</div>`; });
+  (v.warnings||[]).forEach(w => { html += `<div class="upi-warn">⚠️ ${w}</div>`; });
+  html += `</div>`;
+  return html;
+}
+
+function addToHistory(result) {
+  historyCount++;
+  const tbody = document.getElementById('historyBody');
+  const emptyRow = tbody.querySelector('td[colspan]');
+  if (emptyRow) emptyRow.closest('tr').remove();
+  const level = result.risk_level;
+  const bc = {LOW:'badge-low',MEDIUM:'badge-medium',HIGH:'badge-high',CRITICAL:'badge-critical'}[level]||'badge-safe';
+  const sv = result.sender_upi_validation;
+  const rv = result.receiver_upi_validation;
+  const sText = sv ? `<span style="font-size:10px;color:var(--text-dim)">${sv.upi_id}</span>` : '—';
+  const rText = rv ? `<span style="font-size:10px;color:var(--text-dim)">${rv.upi_id}</span>` : '—';
+  const tr = document.createElement('tr');
+  const amount = getFormData().amount;
+  tr.innerHTML = `<td style="color:var(--text-dim)">#${historyCount}</td>
+    <td>₹${parseFloat(amount).toLocaleString('en-IN')}</td>
+    <td>${sText}</td><td>${rText}</td>
+    <td style="color:var(--text-dim)">${result.ml_score}%</td>
+    <td style="color:${result.fraud_probability>50?'var(--critical)':'var(--accent3)'}">${result.fraud_probability}%</td>
+    <td><span class="badge ${bc}">${level}</span></td>`;
+  tbody.insertBefore(tr, tbody.firstChild);
+}
+
+function resetForm() {
+  document.getElementById('amount').value = 500;
+  document.getElementById('sender_upi_id').value = '';
+  document.getElementById('receiver_upi_id').value = '';
+  ['sender','receiver'].forEach(w => {
+    document.getElementById(w+'_upi_badge').textContent = '—';
+    document.getElementById(w+'_upi_badge').className = 'upi-badge checking';
+    document.getElementById(w+'_upi_detail').className = 'upi-detail';
+  });
+  ['tog_device','tog_new_recv','tog_location','tog_vpn','tog_weekend','tog_latenight'].forEach(id => document.getElementById(id).classList.remove('active'));
+  ['device_changed','new_receiver','location_mismatch','vpn_detected','is_weekend','is_late_night'].forEach(id => document.getElementById(id).value='0');
+  document.getElementById('resultPanel').classList.remove('visible');
+  document.getElementById('placeholder').style.display = 'block';
+}
+
+loadSamples();
+loadModelInfo();
+</script>
+</body>
+</html>

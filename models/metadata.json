@@ -1,0 +1,116 @@
+{
+  "best_model": "GradientBoosting",
+  "feature_cols": [
+    "amount",
+    "hour",
+    "day_of_week",
+    "is_weekend",
+    "is_late_night",
+    "app_used_enc",
+    "sender_bank_enc",
+    "receiver_bank_enc",
+    "merchant_category_enc",
+    "sender_account_age_days",
+    "receiver_account_age_days",
+    "txn_count_last_1hr",
+    "txn_count_last_24hr",
+    "avg_txn_amount_30d",
+    "amount_deviation_ratio",
+    "device_changed",
+    "new_receiver",
+    "location_mismatch",
+    "vpn_detected",
+    "failed_attempts_before",
+    "velocity_score",
+    "cross_bank",
+    "same_city"
+  ],
+  "model_results": {
+    "HistGradientBoosting": {
+      "auc": 0.7670231857308953,
+      "f1": 0.20875634517766498,
+      "avg_precision": 0.13516995533205337,
+      "confusion_matrix": [
+        [
+          7177,
+          2318
+        ],
+        [
+          176,
+          329
+        ]
+      ]
+    },
+    "RandomForest": {
+      "auc": 0.7545643095115199,
+      "f1": 0.22994652406417113,
+      "avg_precision": 0.12730307646051822,
+      "confusion_matrix": [
+        [
+          8345,
+          1150
+        ],
+        [
+          290,
+          215
+        ]
+      ]
+    },
+    "ExtraTrees": {
+      "auc": 0.7320891141246826,
+      "f1": 0.22418553285477635,
+      "avg_precision": 0.12432990336456605,
+      "confusion_matrix": [
+        [
+          8392,
+          1103
+        ],
+        [
+          302,
+          203
+        ]
+      ]
+    },
+    "GradientBoosting": {
+      "auc": 0.7734211335825526,
+      "f1": 0.003929273084479371,
+      "avg_precision": 0.1413118457720778,
+      "confusion_matrix": [
+        [
+          9492,
+          3
+        ],
+        [
+          504,
+          1
+        ]
+      ]
+    }
+  },
+  "feature_importance": {
+    "amount_deviation_ratio": 0.3695726582292948,
+    "amount": 0.13831402990140051,
+    "avg_txn_amount_30d": 0.07059064197108846,
+    "receiver_account_age_days": 0.06742462150590388,
+    "sender_account_age_days": 0.06623501656659331,
+    "velocity_score": 0.051556240013777385,
+    "hour": 0.04135421846749614,
+    "txn_count_last_24hr": 0.024710836173438014,
+    "merchant_category_enc": 0.019412175383116802,
+    "location_mismatch": 0.017174194257536173,
+    "day_of_week": 0.01682623462817001,
+    "sender_bank_enc": 0.01565598012130532,
+    "app_used_enc": 0.014895242232478843,
+    "receiver_bank_enc": 0.014713865027201064,
+    "device_changed": 0.014017667201715184,
+    "vpn_detected": 0.014006824661104951,
+    "txn_count_last_1hr": 0.01181381774353078,
+    "is_late_night": 0.011566056912171243,
+    "failed_attempts_before": 0.008947287763706293,
+    "new_receiver": 0.004327885478266013,
+    "cross_bank": 0.003041627599054578,
+    "same_city": 0.0024314759026534153,
+    "is_weekend": 0.001411402258996848
+  },
+  "trained_at": "2026-04-19T13:05:44.387648"
+}
